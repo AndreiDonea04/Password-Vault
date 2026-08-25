@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+.idea/
+.vscode/
+*.swp
+
+.coverage
+htmlcov/
+.pytest_cache/
+
+# The vault itself and anything exported from it must never be committed.
+*.vault
+*.vault-backup.txt
+vault/
+backups/
+
+.DS_Store
+Thumbs.db

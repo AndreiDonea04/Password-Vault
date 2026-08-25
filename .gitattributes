@@ -1,0 +1,8 @@
+# Text files get the line endings of the machine they are checked out on.
+* text=auto
+
+# The pictures and the documentation must never be touched.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.zip binary

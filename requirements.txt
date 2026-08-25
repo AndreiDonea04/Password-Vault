@@ -1,0 +1,4 @@
+# The only package this program needs. It brings the encryption: Fernet, and
+# the scrypt that turns the master password into a key. Everything else -
+# SQLite, the window, the tests - is already in Python.
+cryptography>=42.0
