@@ -27,7 +27,7 @@ from typing import List, Optional
 from .errors import ValidationError, VaultError
 from .generator import GeneratorSettings, PasswordGenerator
 from .models import Credential
-from .paths import DEFAULT_EXPORT
+from .paths import DEFAULT_EXPORT, short_path
 from .strength import estimate
 from .validation import check_master_password
 from .vault import Vault
@@ -99,14 +99,18 @@ class VaultWindow:
 
     def _show_unlock(self) -> None:
         self._clear_body()
-        frame = ttk.Frame(self._body, padding=40)
-        frame.pack(fill="both", expand=True)
-        frame.columnconfigure(0, weight=1)
+        outer = ttk.Frame(self._body, padding=40)
+        outer.pack(fill="both", expand=True)
+
+        # One narrow column in the middle of the window, so the label, the box
+        # and the button line up with each other instead of with the window.
+        frame = ttk.Frame(outer)
+        frame.place(relx=0.5, rely=0.45, anchor="center")
 
         setting_up = self.vault.is_new
         ttk.Label(frame, text="Password Vault",
-                  font=("Segoe UI", 20, "bold")).grid(row=0, column=0, pady=(20, 4))
-        ttk.Label(frame, text=str(self.vault.path),
+                  font=("Segoe UI", 20, "bold")).grid(row=0, column=0, pady=(0, 4))
+        ttk.Label(frame, text=short_path(self.vault.path),
                   foreground="#666").grid(row=1, column=0, pady=(0, 18))
 
         if setting_up:

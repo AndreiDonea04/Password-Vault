@@ -1,28 +1,54 @@
 """The vault from a terminal.
 
-The one thing worth pointing out here is how passwords are typed. Everything
-secret is read with getpass, which does not echo, so a master password never
-appears on the screen and never lands in the scrollback of a terminal that
-somebody else can scroll up through. Entry passwords are read the same way,
-with the option of showing them when the user is alone and wants to check what
-they typed.
+The one thing worth pointing out here is how passwords are typed. At a keyboard
+everything secret is read with getpass, which does not echo, so a master
+password never appears on the screen and never lands in the scrollback of a
+terminal somebody else can scroll back through. Fed from a file or a pipe, that
+is not possible and the line is read plainly instead, with a warning saying so;
+see `default_ask_secret` for why.
 
 Nothing in this file encrypts anything or knows what SQL is. It asks questions
 and calls Vault.
 """
 
 import getpass
+import sys
 from pathlib import Path
 from typing import Callable, List, Optional
 
 from .errors import ValidationError, VaultError
 from .generator import GeneratorSettings, PasswordGenerator
 from .models import Credential
-from .paths import DEFAULT_EXPORT
+from .paths import DEFAULT_EXPORT, short_path
 from .strength import bar, estimate
 from .vault import Vault
 
 RULE = "=" * 62
+
+
+def default_ask_secret(prompt: str) -> str:
+    """Reads a password without showing it, where that is possible.
+
+    getpass reads straight from the console, which is exactly what is wanted
+    from a keyboard and is a trap everywhere else: on Windows it goes to the
+    console whatever stdin has been pointed at, so a menu fed from a file or a
+    pipe waits for a key that is never coming. When stdin is not a terminal the
+    line is read normally instead, and the user is told once that it will be
+    visible, because a password echoed without warning is worse than one echoed
+    with it.
+    """
+    if sys.stdin is not None and sys.stdin.isatty():
+        return getpass.getpass(prompt)
+
+    if not getattr(default_ask_secret, "_warned", False):
+        print("  Note: the input is not a terminal, so what you type will be "
+              "visible.")
+        default_ask_secret._warned = True
+    print(prompt, end="", flush=True)
+    line = sys.stdin.readline()
+    if not line:
+        raise KeyboardInterrupt
+    return line.rstrip("\r\n")
 
 
 class ConsoleApp:
@@ -31,8 +57,8 @@ class ConsoleApp:
     def __init__(self, vault: Vault,
                  ask_secret: Optional[Callable[[str], str]] = None) -> None:
         self.vault = vault
-        # getpass by default; a test hands in something it can script.
-        self._ask_secret = ask_secret or (lambda prompt: getpass.getpass(prompt))
+        # Hidden input from a keyboard; a test hands in something it can script.
+        self._ask_secret = ask_secret or default_ask_secret
         self._running = False
 
     # --- asking things -----------------------------------------------------
@@ -153,7 +179,7 @@ class ConsoleApp:
         return 0
 
     def _open_vault(self) -> bool:
-        print(f"\n{RULE}\n  Password Vault\n  {self.vault.path}\n{RULE}")
+        print(f"\n{RULE}\n  Password Vault\n  {short_path(self.vault.path)}\n{RULE}")
         if self.vault.is_new:
             return self._first_run()
 

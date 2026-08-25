@@ -38,3 +38,20 @@ def restrict_file(path: Path) -> None:
         os.chmod(path, 0o600)
     except OSError:
         pass
+
+
+def short_path(path: Path, limit: int = 52) -> str:
+    """A path short enough to print without pushing a window out of shape.
+
+    The home directory becomes ~, and a path still too long loses its middle:
+    the two ends are what tell a person which file this is.
+    """
+    text = str(path)
+    try:
+        text = "~" + os.sep + str(Path(path).relative_to(Path.home()))
+    except ValueError:
+        pass  # Not under the home directory, so leave it as it is.
+    if len(text) <= limit:
+        return text
+    keep = (limit - 3) // 2
+    return f"{text[:keep]}...{text[-keep:]}"
